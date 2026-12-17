@@ -1,0 +1,497 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Authenticated college student profile, academic details, skills, interests, and career preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the student."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Student full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150,
+          "description": "Student email address."
+        },
+        "collegeName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150,
+          "description": "College or university name."
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Academic branch or major."
+        },
+        "currentYear": {
+          "type": "string",
+          "enum": ["", "1st Year", "2nd Year", "3rd Year", "4th Year", "Graduate"],
+          "description": "Current academic year."
+        },
+        "technicalSkills": {
+          "type": "array",
+          "description": "List of technical skills (max 25)."
+        },
+        "interests": {
+          "type": "array",
+          "description": "Areas of technical or career interest (max 15)."
+        },
+        "careerGoal": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Primary target career role."
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["Beginner", "Intermediate", "Advanced"],
+          "description": "Self-reported experience level."
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "description": "Preferred UI color theme."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "collegeName",
+        "branch",
+        "currentYear",
+        "technicalSkills",
+        "interests",
+        "careerGoal",
+        "experienceLevel",
+        "themePreference",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator identity record. Client writes are always forbidden.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "CourseOpportunity": {
+      "title": "CourseOpportunity",
+      "description": "Admin-curated learning course opportunity visible to students.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "provider": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "level": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "duration": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "officialUrl": { "type": "string", "minLength": 8, "maxLength": 400, "pattern": "^https?://.+" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "skills": { "type": "array" },
+        "isFree": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public", "draft", "archived"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "provider", "category", "level", "duration",
+        "officialUrl", "description", "skills", "isFree", "visibility",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "HackathonOpportunity": {
+      "title": "HackathonOpportunity",
+      "description": "Admin-curated student hackathon opportunity.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "organizer": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "mode": { "type": "string", "enum": ["Online", "In-Person", "Hybrid"] },
+        "deadline": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "prizeSummary": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "officialUrl": { "type": "string", "minLength": 8, "maxLength": 400, "pattern": "^https?://.+" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "themes": { "type": "array" },
+        "eligibility": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "visibility": { "type": "string", "enum": ["public", "draft", "archived"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "organizer", "mode", "deadline", "prizeSummary",
+        "officialUrl", "description", "themes", "eligibility", "visibility",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "InternshipOpportunity": {
+      "title": "InternshipOpportunity",
+      "description": "Admin-curated verified internship or fellowship opportunity.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "organization": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "Verified Official Portal",
+            "Seasonal Cycle — Verify Deadlines",
+            "Cycle Closed / Check Next Cohort"
+          ]
+        },
+        "officialUrl": { "type": "string", "minLength": 8, "maxLength": 400, "pattern": "^https?://.+" },
+        "sourceNote": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "eligibility": { "type": "array" },
+        "requiredSkills": { "type": "array" },
+        "applicationGuidance": { "type": "array" },
+        "visibility": { "type": "string", "enum": ["public", "draft", "archived"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "organization", "location", "category",
+        "verificationStatus", "officialUrl", "sourceNote", "eligibility",
+        "requiredSkills", "applicationGuidance", "visibility",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "ScholarshipOpportunity": {
+      "title": "ScholarshipOpportunity",
+      "description": "Admin-curated scholarship and student grant opportunity.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "provider": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "amountSummary": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "deadline": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "region": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "officialUrl": { "type": "string", "minLength": 8, "maxLength": 400, "pattern": "^https?://.+" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "eligibility": { "type": "array" },
+        "visibility": { "type": "string", "enum": ["public", "draft", "archived"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "provider", "amountSummary", "deadline", "region",
+        "officialUrl", "description", "eligibility", "visibility",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "StudentProject": {
+      "title": "StudentProject",
+      "description": "Student portfolio project showcase item with owner control and public/private visibility.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "techStack": { "type": "array" },
+        "repoUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "demoUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "uid", "authorName", "title", "summary", "category",
+        "techStack", "repoUrl", "demoUrl", "visibility", "createdAt", "updatedAt"
+      ]
+    },
+    "UserBookmark": {
+      "title": "UserBookmark",
+      "description": "Private student bookmark across internships, courses, hackathons, scholarships, projects, or careers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemType": { "type": "string", "enum": ["internship", "course", "hackathon", "scholarship", "project", "career"] },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "subtitle": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "url": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "status": { "type": "string", "enum": ["saved", "preparing", "applied", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "itemType", "itemId", "title", "subtitle", "url", "status", "createdAt", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Student-scoped notification record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["welcome", "opportunity", "roadmap", "community", "system"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "actionRoute": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "type", "title", "message", "actionRoute", "read", "createdAt", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Student community discussion post without exposing private PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorBranch": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Career Question", "Project Showcase", "Study Tips", "Interview Prep", "Resources"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "tags": { "type": "array" },
+        "visibility": { "type": "string", "enum": ["public", "hidden"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "uid", "authorName", "authorBranch", "category",
+        "title", "content", "tags", "visibility", "createdAt", "updatedAt"
+      ]
+    },
+    "LearningRoadmap": {
+      "title": "LearningRoadmap",
+      "description": "Personalized multi-stage learning roadmap with interactive task completion tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetCareer": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "branch": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "currentYear": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "stages": { "type": "array", "description": "Ordered learning stages (1 to 8)." },
+        "completedTasksCount": { "type": "integer" },
+        "totalTasksCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "uid", "targetCareer", "branch", "currentYear",
+        "summary", "stages", "completedTasksCount", "totalTasksCount",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SkillAssessment": {
+      "title": "SkillAssessment",
+      "description": "Completed interactive skills assessment and improvement plan.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetRole": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "overallLevel": { "type": "string", "enum": ["Foundational", "Developing", "Proficient", "Industry-Ready"] },
+        "answers": { "type": "array" },
+        "strengths": { "type": "array" },
+        "skillGaps": { "type": "array" },
+        "recommendedTopics": { "type": "array" },
+        "improvementPlan": { "type": "array" },
+        "disclaimer": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "uid", "targetRole", "overallLevel", "answers",
+        "strengths", "skillGaps", "recommendedTopics", "improvementPlan",
+        "disclaimer", "createdAt", "updatedAt"
+      ]
+    },
+    "StudentResume": {
+      "title": "StudentResume",
+      "description": "Student resume data and AI-refined copy grounded in authentic student details.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "location": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "linkedin": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "github": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "summary": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "education": { "type": "array" },
+        "skills": { "type": "array" },
+        "projects": { "type": "array" },
+        "internships": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "uid", "title", "fullName", "email", "phone", "location",
+        "linkedin", "github", "summary", "education", "skills",
+        "projects", "internships", "createdAt", "updatedAt"
+      ]
+    },
+    "MentorChatThread": {
+      "title": "MentorChatThread",
+      "description": "AI Career Mentor conversation session storing dialogue context.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "messages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "messages", "createdAt", "updatedAt"]
+    },
+    "SavedInternship": {
+      "title": "SavedInternship",
+      "description": "Bookmarked internship opportunity and student preparation status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "organization": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["saved", "preparing", "applied"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "title", "organization", "status", "createdAt", "updatedAt"]
+    },
+    "StudentActivity": {
+      "title": "StudentActivity",
+      "description": "Recent student milestone or action shown on the dashboard.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["roadmap", "assessment", "resume", "mentor", "internship", "profile"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "detail": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "type", "title", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private student profile and preferences, strictly readable and writable only by the owning student."
+    },
+    "/users/{userId}/roadmaps/{roadmapId}": {
+      "schema": { "$ref": "#/entities/LearningRoadmap" },
+      "description": "Personalized learning roadmaps owned by the student."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/SkillAssessment" },
+      "description": "Completed skills assessments owned by the student."
+    },
+    "/users/{userId}/resumes/{resumeId}": {
+      "schema": { "$ref": "#/entities/StudentResume" },
+      "description": "Student resumes owned by the student."
+    },
+    "/users/{userId}/mentorChats/{chatId}": {
+      "schema": { "$ref": "#/entities/MentorChatThread" },
+      "description": "AI Career Mentor conversation history owned by the student."
+    },
+    "/users/{userId}/savedInternships/{internshipId}": {
+      "schema": { "$ref": "#/entities/SavedInternship" },
+      "description": "Bookmarked internship listings and preparation state owned by the student."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/StudentActivity" },
+      "description": "Recent student activity log entries owned by the student."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator registry (write-disabled from client SDKs)."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseOpportunity" },
+      "description": "Curated courses managed by administrators."
+    },
+    "/hackathons/{hackathonId}": {
+      "schema": { "$ref": "#/entities/HackathonOpportunity" },
+      "description": "Curated student hackathons managed by administrators."
+    },
+    "/internships/{internshipId}": {
+      "schema": { "$ref": "#/entities/InternshipOpportunity" },
+      "description": "Curated verified internship portals managed by administrators."
+    },
+    "/scholarships/{scholarshipId}": {
+      "schema": { "$ref": "#/entities/ScholarshipOpportunity" },
+      "description": "Curated student scholarships managed by administrators."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudentProject" },
+      "description": "Student project showcase entries."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/UserBookmark" },
+      "description": "Private student bookmarks across platform opportunities and resources."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Private student notifications."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Student community posts and career discussions."
+    }
+  }
+}

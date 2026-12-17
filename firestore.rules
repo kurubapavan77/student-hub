@@ -1,0 +1,794 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Security Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          || request.auth.token.email == 'kurubapavan77@gmail.com'
+        );
+    }
+
+    function isStringBetween(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isHttpUrl(val, maxLen) {
+      return val is string && val.size() >= 8 && val.size() <= maxLen && val.matches('^https?://.+');
+    }
+
+    function isOptionalHttpUrl(val, maxLen) {
+      return val is string && (val.size() == 0 || (val.size() >= 8 && val.size() <= maxLen && val.matches('^https?://.+')));
+    }
+
+    function isStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isMapList(val, minItems, maxItems) {
+      return val is list && val.size() >= minItems && val.size() <= maxItems && (val.size() == 0 || val[0] is map);
+    }
+
+    // Validation Blueprints
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'collegeName', 'branch',
+          'currentYear', 'technicalSkills', 'interests', 'careerGoal',
+          'experienceLevel', 'themePreference', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'collegeName', 'branch',
+          'currentYear', 'technicalSkills', 'interests', 'careerGoal',
+          'experienceLevel', 'themePreference', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isStringBetween(data.fullName, 1, 100)
+        && isStringBetween(data.email, 3, 150)
+        && isStringBetween(data.collegeName, 0, 150)
+        && isStringBetween(data.branch, 0, 100)
+        && data.currentYear in ['', '1st Year', '2nd Year', '3rd Year', '4th Year', 'Graduate']
+        && isStringList(data.technicalSkills, 25)
+        && isStringList(data.interests, 15)
+        && isStringBetween(data.careerGoal, 0, 120)
+        && data.experienceLevel in ['Beginner', 'Intermediate', 'Advanced']
+        && data.themePreference in ['light', 'dark']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLearningRoadmap(data, userId, roadmapId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'targetCareer', 'branch', 'currentYear',
+          'summary', 'stages', 'completedTasksCount', 'totalTasksCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'targetCareer', 'branch', 'currentYear',
+          'summary', 'stages', 'completedTasksCount', 'totalTasksCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == roadmapId
+        && data.uid == userId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isStringBetween(data.targetCareer, 1, 120)
+        && isStringBetween(data.branch, 0, 100)
+        && isStringBetween(data.currentYear, 0, 40)
+        && isStringBetween(data.summary, 1, 1500)
+        && isMapList(data.stages, 1, 8)
+        && data.completedTasksCount is int && data.completedTasksCount >= 0 && data.completedTasksCount <= 100
+        && data.totalTasksCount is int && data.totalTasksCount >= 1 && data.totalTasksCount <= 100
+        && data.completedTasksCount <= data.totalTasksCount
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSkillAssessment(data, userId, assessmentId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'targetRole', 'overallLevel', 'answers',
+          'strengths', 'skillGaps', 'recommendedTopics', 'improvementPlan',
+          'disclaimer', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'targetRole', 'overallLevel', 'answers',
+          'strengths', 'skillGaps', 'recommendedTopics', 'improvementPlan',
+          'disclaimer', 'createdAt', 'updatedAt'
+        ])
+        && data.id == assessmentId
+        && data.uid == userId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isStringBetween(data.targetRole, 1, 120)
+        && data.overallLevel in ['Foundational', 'Developing', 'Proficient', 'Industry-Ready']
+        && isMapList(data.answers, 1, 20)
+        && isStringList(data.strengths, 10)
+        && isStringList(data.skillGaps, 10)
+        && isStringList(data.recommendedTopics, 12)
+        && isMapList(data.improvementPlan, 1, 8)
+        && isStringBetween(data.disclaimer, 1, 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentResume(data, userId, resumeId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'title', 'fullName', 'email', 'phone', 'location',
+          'linkedin', 'github', 'summary', 'education', 'skills',
+          'projects', 'internships', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'title', 'fullName', 'email', 'phone', 'location',
+          'linkedin', 'github', 'summary', 'education', 'skills',
+          'projects', 'internships', 'createdAt', 'updatedAt'
+        ])
+        && data.id == resumeId
+        && data.uid == userId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isStringBetween(data.title, 1, 120)
+        && isStringBetween(data.fullName, 1, 100)
+        && isStringBetween(data.email, 3, 150)
+        && isStringBetween(data.phone, 0, 40)
+        && isStringBetween(data.location, 0, 100)
+        && isStringBetween(data.linkedin, 0, 200)
+        && isStringBetween(data.github, 0, 200)
+        && isStringBetween(data.summary, 0, 1500)
+        && isMapList(data.education, 0, 5)
+        && isStringList(data.skills, 40)
+        && isMapList(data.projects, 0, 10)
+        && isMapList(data.internships, 0, 10)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMentorChatThread(data, userId, chatId) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'messages', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'title', 'messages', 'createdAt', 'updatedAt'])
+        && data.id == chatId
+        && data.uid == userId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isStringBetween(data.title, 1, 120)
+        && isMapList(data.messages, 0, 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedInternship(data, userId, internshipId) {
+      return data.keys().hasAll(['id', 'uid', 'title', 'organization', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'title', 'organization', 'status', 'createdAt', 'updatedAt'])
+        && data.id == internshipId
+        && data.uid == userId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isStringBetween(data.title, 1, 150)
+        && isStringBetween(data.organization, 1, 120)
+        && data.status in ['saved', 'preparing', 'applied']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentActivity(data, userId, activityId) {
+      return data.keys().hasAll(['id', 'uid', 'type', 'title', 'detail', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'type', 'title', 'detail', 'createdAt'])
+        && data.id == activityId
+        && data.uid == userId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && data.type in ['roadmap', 'assessment', 'resume', 'mentor', 'internship', 'profile']
+        && isStringBetween(data.title, 1, 140)
+        && isStringBetween(data.detail, 0, 240)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCourseOpportunity(data, courseId) {
+      return data.keys().hasAll([
+          'id', 'title', 'provider', 'category', 'level', 'duration',
+          'officialUrl', 'description', 'skills', 'isFree', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'provider', 'category', 'level', 'duration',
+          'officialUrl', 'description', 'skills', 'isFree', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id == courseId
+        && isValidId(data.id)
+        && isValidId(data.createdBy)
+        && isStringBetween(data.title, 1, 150)
+        && isStringBetween(data.provider, 1, 120)
+        && isStringBetween(data.category, 1, 80)
+        && data.level in ['Beginner', 'Intermediate', 'Advanced']
+        && isStringBetween(data.duration, 1, 60)
+        && isHttpUrl(data.officialUrl, 400)
+        && isStringBetween(data.description, 1, 1000)
+        && isStringList(data.skills, 15)
+        && data.isFree is bool
+        && data.visibility in ['public', 'draft', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHackathonOpportunity(data, hackathonId) {
+      return data.keys().hasAll([
+          'id', 'title', 'organizer', 'mode', 'deadline', 'prizeSummary',
+          'officialUrl', 'description', 'themes', 'eligibility', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'organizer', 'mode', 'deadline', 'prizeSummary',
+          'officialUrl', 'description', 'themes', 'eligibility', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id == hackathonId
+        && isValidId(data.id)
+        && isValidId(data.createdBy)
+        && isStringBetween(data.title, 1, 150)
+        && isStringBetween(data.organizer, 1, 120)
+        && data.mode in ['Online', 'In-Person', 'Hybrid']
+        && isStringBetween(data.deadline, 1, 80)
+        && isStringBetween(data.prizeSummary, 0, 180)
+        && isHttpUrl(data.officialUrl, 400)
+        && isStringBetween(data.description, 1, 1000)
+        && isStringList(data.themes, 10)
+        && isStringBetween(data.eligibility, 1, 240)
+        && data.visibility in ['public', 'draft', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInternshipOpportunity(data, internshipId) {
+      return data.keys().hasAll([
+          'id', 'title', 'organization', 'location', 'category',
+          'verificationStatus', 'officialUrl', 'sourceNote', 'eligibility',
+          'requiredSkills', 'applicationGuidance', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'organization', 'location', 'category',
+          'verificationStatus', 'officialUrl', 'sourceNote', 'eligibility',
+          'requiredSkills', 'applicationGuidance', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id == internshipId
+        && isValidId(data.id)
+        && isValidId(data.createdBy)
+        && isStringBetween(data.title, 1, 150)
+        && isStringBetween(data.organization, 1, 120)
+        && isStringBetween(data.location, 1, 120)
+        && isStringBetween(data.category, 1, 80)
+        && data.verificationStatus in [
+          'Verified Official Portal',
+          'Seasonal Cycle — Verify Deadlines',
+          'Cycle Closed / Check Next Cohort'
+        ]
+        && isHttpUrl(data.officialUrl, 400)
+        && isStringBetween(data.sourceNote, 1, 500)
+        && isStringList(data.eligibility, 10)
+        && isStringList(data.requiredSkills, 15)
+        && isStringList(data.applicationGuidance, 10)
+        && data.visibility in ['public', 'draft', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScholarshipOpportunity(data, scholarshipId) {
+      return data.keys().hasAll([
+          'id', 'title', 'provider', 'amountSummary', 'deadline', 'region',
+          'officialUrl', 'description', 'eligibility', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'provider', 'amountSummary', 'deadline', 'region',
+          'officialUrl', 'description', 'eligibility', 'visibility',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id == scholarshipId
+        && isValidId(data.id)
+        && isValidId(data.createdBy)
+        && isStringBetween(data.title, 1, 150)
+        && isStringBetween(data.provider, 1, 120)
+        && isStringBetween(data.amountSummary, 1, 140)
+        && isStringBetween(data.deadline, 1, 80)
+        && isStringBetween(data.region, 1, 80)
+        && isHttpUrl(data.officialUrl, 400)
+        && isStringBetween(data.description, 1, 1000)
+        && isStringList(data.eligibility, 10)
+        && data.visibility in ['public', 'draft', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProject(data, projectId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'authorName', 'title', 'summary', 'category',
+          'techStack', 'repoUrl', 'demoUrl', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'authorName', 'title', 'summary', 'category',
+          'techStack', 'repoUrl', 'demoUrl', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.id == projectId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isStringBetween(data.authorName, 1, 100)
+        && isStringBetween(data.title, 1, 140)
+        && isStringBetween(data.summary, 1, 1000)
+        && isStringBetween(data.category, 1, 80)
+        && isStringList(data.techStack, 15)
+        && isOptionalHttpUrl(data.repoUrl, 300)
+        && isOptionalHttpUrl(data.demoUrl, 300)
+        && data.visibility in ['public', 'private']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserBookmark(data, bookmarkId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'itemType', 'itemId', 'title',
+          'subtitle', 'url', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'itemType', 'itemId', 'title',
+          'subtitle', 'url', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id == bookmarkId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && data.itemType in ['internship', 'course', 'hackathon', 'scholarship', 'project', 'career']
+        && isValidId(data.itemId)
+        && isStringBetween(data.title, 1, 150)
+        && isStringBetween(data.subtitle, 0, 140)
+        && isOptionalHttpUrl(data.url, 400)
+        && data.status in ['saved', 'preparing', 'applied', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserNotification(data, notificationId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'type', 'title', 'message',
+          'actionRoute', 'read', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'type', 'title', 'message',
+          'actionRoute', 'read', 'createdAt', 'updatedAt'
+        ])
+        && data.id == notificationId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && data.type in ['welcome', 'opportunity', 'roadmap', 'community', 'system']
+        && isStringBetween(data.title, 1, 140)
+        && isStringBetween(data.message, 1, 400)
+        && isStringBetween(data.actionRoute, 0, 60)
+        && data.read is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityPost(data, postId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'authorName', 'authorBranch', 'category',
+          'title', 'content', 'tags', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'authorName', 'authorBranch', 'category',
+          'title', 'content', 'tags', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.id == postId
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && isStringBetween(data.authorName, 1, 100)
+        && isStringBetween(data.authorBranch, 0, 100)
+        && data.category in ['Career Question', 'Project Showcase', 'Study Tips', 'Interview Prep', 'Resources']
+        && isStringBetween(data.title, 1, 150)
+        && isStringBetween(data.content, 1, 2000)
+        && isStringList(data.tags, 8)
+        && data.visibility in ['public', 'hidden']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Administrator Registry (Client writes forbidden — prevents privilege escalation)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // Admin-Managed Public Opportunities: Courses
+    match /courses/{courseId} {
+      allow get: if isValidId(courseId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isValidId(courseId)
+        && isAdmin()
+        && isValidCourseOpportunity(incoming(), courseId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(courseId)
+        && isAdmin()
+        && isValidCourseOpportunity(incoming(), courseId)
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'provider', 'category', 'level', 'duration',
+          'officialUrl', 'description', 'skills', 'isFree', 'visibility', 'updatedAt'
+        ]);
+      allow delete: if isValidId(courseId) && isAdmin();
+    }
+
+    // Admin-Managed Public Opportunities: Hackathons
+    match /hackathons/{hackathonId} {
+      allow get: if isValidId(hackathonId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isValidId(hackathonId)
+        && isAdmin()
+        && isValidHackathonOpportunity(incoming(), hackathonId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(hackathonId)
+        && isAdmin()
+        && isValidHackathonOpportunity(incoming(), hackathonId)
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'organizer', 'mode', 'deadline', 'prizeSummary',
+          'officialUrl', 'description', 'themes', 'eligibility', 'visibility', 'updatedAt'
+        ]);
+      allow delete: if isValidId(hackathonId) && isAdmin();
+    }
+
+    // Admin-Managed Public Opportunities: Internships
+    match /internships/{internshipId} {
+      allow get: if isValidId(internshipId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isValidId(internshipId)
+        && isAdmin()
+        && isValidInternshipOpportunity(incoming(), internshipId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(internshipId)
+        && isAdmin()
+        && isValidInternshipOpportunity(incoming(), internshipId)
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'organization', 'location', 'category',
+          'verificationStatus', 'officialUrl', 'sourceNote', 'eligibility',
+          'requiredSkills', 'applicationGuidance', 'visibility', 'updatedAt'
+        ]);
+      allow delete: if isValidId(internshipId) && isAdmin();
+    }
+
+    // Admin-Managed Public Opportunities: Scholarships
+    match /scholarships/{scholarshipId} {
+      allow get: if isValidId(scholarshipId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isValidId(scholarshipId)
+        && isAdmin()
+        && isValidScholarshipOpportunity(incoming(), scholarshipId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(scholarshipId)
+        && isAdmin()
+        && isValidScholarshipOpportunity(incoming(), scholarshipId)
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'provider', 'amountSummary', 'deadline', 'region',
+          'officialUrl', 'description', 'eligibility', 'visibility', 'updatedAt'
+        ]);
+      allow delete: if isValidId(scholarshipId) && isAdmin();
+    }
+
+    // Student Projects Showcase
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (
+        existing().visibility == 'public' ||
+        isOwner(existing().uid) ||
+        isAdmin()
+      );
+      allow list: if existing().visibility == 'public'
+        || (isSignedIn() && existing().uid == request.auth.uid)
+        || isAdmin();
+      allow create: if isValidId(projectId)
+        && isValidStudentProject(incoming(), projectId)
+        && isVerifiedOwner(incoming().uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isValidStudentProject(incoming(), projectId)
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedOwner(existing().uid) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'authorName', 'title', 'summary', 'category',
+            'techStack', 'repoUrl', 'demoUrl', 'visibility', 'updatedAt'
+          ])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'updatedAt']))
+        );
+      allow delete: if isValidId(projectId) && (isVerifiedOwner(existing().uid) || isAdmin());
+    }
+
+    // Private Student Bookmarks
+    match /bookmarks/{bookmarkId} {
+      allow get: if isValidId(bookmarkId) && isOwner(existing().uid);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(bookmarkId)
+        && isValidUserBookmark(incoming(), bookmarkId)
+        && isVerifiedOwner(incoming().uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookmarkId)
+        && isValidUserBookmark(incoming(), bookmarkId)
+        && isVerifiedOwner(existing().uid)
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().itemType == existing().itemType
+        && incoming().itemId == existing().itemId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(bookmarkId) && isVerifiedOwner(existing().uid);
+    }
+
+    // Private Student Notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isOwner(existing().uid) || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(notificationId)
+        && isValidUserNotification(incoming(), notificationId)
+        && (isVerifiedOwner(incoming().uid) || isAdmin())
+        && incoming().read == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(notificationId)
+        && isValidUserNotification(incoming(), notificationId)
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().type == existing().type
+        && incoming().title == existing().title
+        && incoming().message == existing().message
+        && incoming().actionRoute == existing().actionRoute
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedOwner(existing().uid) && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(notificationId) && (isVerifiedOwner(existing().uid) || isAdmin());
+    }
+
+    // Student Community Posts
+    match /community_posts/{postId} {
+      allow get: if isValidId(postId) && (
+        existing().visibility == 'public' ||
+        isOwner(existing().uid) ||
+        isAdmin()
+      );
+      allow list: if existing().visibility == 'public'
+        || (isSignedIn() && existing().uid == request.auth.uid)
+        || isAdmin();
+      allow create: if isValidId(postId)
+        && isValidCommunityPost(incoming(), postId)
+        && isVerifiedOwner(incoming().uid)
+        && incoming().visibility == 'public'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId)
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedOwner(existing().uid)
+            && incoming().visibility == existing().visibility
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorName', 'authorBranch', 'category', 'title', 'content', 'tags', 'updatedAt'
+            ])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'updatedAt']))
+        );
+      allow delete: if isValidId(postId) && (isVerifiedOwner(existing().uid) || isAdmin());
+    }
+
+    // Student Profile Collection (Strictly Owner-Only PII Isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'email', 'collegeName', 'branch', 'currentYear',
+            'technicalSkills', 'interests', 'careerGoal', 'experienceLevel',
+            'themePreference', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['themePreference', 'updatedAt'])
+        );
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // Personalized Learning Roadmaps
+      match /roadmaps/{roadmapId} {
+        allow get: if isValidId(userId) && isValidId(roadmapId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(roadmapId)
+          && isVerifiedOwner(userId)
+          && isValidLearningRoadmap(incoming(), userId, roadmapId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(roadmapId)
+          && isVerifiedOwner(userId)
+          && isValidLearningRoadmap(incoming(), userId, roadmapId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['stages', 'completedTasksCount', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'targetCareer', 'branch', 'currentYear', 'summary', 'stages',
+              'completedTasksCount', 'totalTasksCount', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(roadmapId) && isVerifiedOwner(userId);
+      }
+
+      // Interactive Skills Assessments
+      match /assessments/{assessmentId} {
+        allow get: if isValidId(userId) && isValidId(assessmentId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(assessmentId)
+          && isVerifiedOwner(userId)
+          && isValidSkillAssessment(incoming(), userId, assessmentId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(assessmentId)
+          && isVerifiedOwner(userId)
+          && isValidSkillAssessment(incoming(), userId, assessmentId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'targetRole', 'overallLevel', 'answers', 'strengths',
+            'skillGaps', 'recommendedTopics', 'improvementPlan', 'disclaimer', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(assessmentId) && isVerifiedOwner(userId);
+      }
+
+      // Student Resumes
+      match /resumes/{resumeId} {
+        allow get: if isValidId(userId) && isValidId(resumeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(resumeId)
+          && isVerifiedOwner(userId)
+          && isValidStudentResume(incoming(), userId, resumeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(resumeId)
+          && isVerifiedOwner(userId)
+          && isValidStudentResume(incoming(), userId, resumeId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'fullName', 'email', 'phone', 'location', 'linkedin',
+            'github', 'summary', 'education', 'skills', 'projects', 'internships', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(resumeId) && isVerifiedOwner(userId);
+      }
+
+      // AI Career Mentor Conversation History
+      match /mentorChats/{chatId} {
+        allow get: if isValidId(userId) && isValidId(chatId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(chatId)
+          && isVerifiedOwner(userId)
+          && isValidMentorChatThread(incoming(), userId, chatId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(chatId)
+          && isVerifiedOwner(userId)
+          && isValidMentorChatThread(incoming(), userId, chatId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'messages', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(chatId) && isVerifiedOwner(userId);
+      }
+
+      // Saved Internships
+      match /savedInternships/{internshipId} {
+        allow get: if isValidId(userId) && isValidId(internshipId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(internshipId)
+          && isVerifiedOwner(userId)
+          && isValidSavedInternship(incoming(), userId, internshipId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(internshipId)
+          && isVerifiedOwner(userId)
+          && isValidSavedInternship(incoming(), userId, internshipId)
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(internshipId) && isVerifiedOwner(userId);
+      }
+
+      // Student Recent Activities
+      match /activities/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(activityId)
+          && isVerifiedOwner(userId)
+          && isValidStudentActivity(incoming(), userId, activityId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(activityId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

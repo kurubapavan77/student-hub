@@ -1,0 +1,6 @@
+{
+  "name": "Student Hub",
+  "description": "AI-powered career guidance platform, personalized learning roadmaps, skills assessments, and resume builder for college students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
